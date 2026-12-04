@@ -18,9 +18,9 @@
        3) ถ้าโมเดลไม่มีคลิปชื่อนั้น จะเด้งขยายแทน ผู้ใช้จึงยังเห็นว่าแตะแล้ว "มีอะไรเกิดขึ้น" */
     AFRAME.registerComponent('tap-action', {
       schema: {
-        clip: {default: ''},      // ชื่อคลิปที่จะเล่นเมื่อแตะ เช่น jump
-        sound: {default: ''},      // id ของ <audio> เช่น #meow
-        caption: {default: ''}       // คำบรรยายเสียง (ภาษาไทยได้ เพราะแสดงเป็น HTML)
+        clip: { default: '' },      // ชื่อคลิปที่จะเล่นเมื่อแตะ เช่น jump
+        sound: { default: '' },      // id ของ <audio> เช่น #meow
+        caption: { default: '' }       // คำบรรยายเสียง (ภาษาไทยได้ เพราะแสดงเป็น HTML)
       },
       init: function () {
         this.count = 0;
@@ -33,6 +33,7 @@
         this.el.addEventListener('click', () => this.act());
       },
       act: function () {
+        if (this.el.id === 'cat' && !window.LAB.tryPlay()) return;
         const d = this.data, model = this.model;
         this.count++;
         window.LAB.tapped(this.count);
@@ -45,10 +46,10 @@
           const mc = model.components['animation-mixer'];
           const clip = mc.model.animations.find(a => a.name === d.clip);
           mc.mixer.clipAction(clip, mc.model).reset();
-          model.setAttribute('animation-mixer', {clip: d.clip, loop: 'once', clampWhenFinished: false, crossFadeDuration: 0.15});
+          model.setAttribute('animation-mixer', { clip: d.clip, loop: 'once', clampWhenFinished: false, crossFadeDuration: 0.15 });
           model.addEventListener('animation-finished', () => {
-            model.setAttribute('animation-mixer', {clip: idle, loop: 'repeat', crossFadeDuration: 0.3});
-          }, {once: true});
+            model.setAttribute('animation-mixer', { clip: idle, loop: 'repeat', crossFadeDuration: 0.3 });
+          }, { once: true });
         } else {
           model.removeAttribute('animation__tap');
           model.setAttribute('animation__tap', {
@@ -61,7 +62,7 @@
         // 2) เสียง + 3) คำบรรยาย
         if (d.sound && window.LAB.soundOn) {
           const a = document.querySelector(d.sound);
-          if (a) {a.currentTime = 0; a.play().catch(() => { });}
+          if (a) { a.currentTime = 0; a.play().catch(() => { }); }
         }
         if (d.caption) window.LAB.caption(d.caption);
       }
@@ -231,14 +232,50 @@
     const DEBUG = new URLSearchParams(location.search).has('debug');
     let ccOn = true, ccTimer, taps = 0, found = false;
 
+    const feedButton = $('#btnFeed');
+    const fullnessStatus = $('#fullnessStatus');
+    let fullness = 50;
+
+    function renderFullness(message = '') {
+      const value = `ความอิ่ม ${fullness} / 100`;
+      fullnessStatus.textContent = message ? `${value} · ${message}` : value;
+    }
+
+    feedButton.addEventListener('click', () => {
+      if (!found) return;
+
+      if (fullness === 100) {
+        renderFullness('แมวอิ่มแล้ว');
+        return;
+      }
+
+      // TODO 1: เพิ่มความอิ่ม 20 โดยให้ผลลัพธ์ไม่เกิน 100
+
+      renderFullness('แมวได้อาหารแล้ว');
+    });
+
     window.LAB = {
       soundOn: true,
-      tapped(n) {taps = n; if (found) hud.innerHTML = hud.dataset.found + ` · แตะแล้ว <b>${n}</b> ครั้ง`;},
+      tapped(n) { taps = n; if (found) hud.innerHTML = hud.dataset.found + ` · แตะแล้ว <b>${n}</b> ครั้ง`; },
       caption(text) {
         if (!ccOn) return;
         cc.textContent = text; cc.style.display = 'block';
         clearTimeout(ccTimer); ccTimer = setTimeout(() => cc.style.display = 'none', 2500);
       },
+      tryPlay() {
+        if (!found) return false;
+
+        // TODO 2: ถ้าความอิ่มต่ำกว่า 10 ให้เรียก
+        // renderFullness('แมวหิว ให้อาหารก่อนนะ')
+        // แล้ว return false
+
+        // TODO 3: ลด fullness ลง 10 เมื่อเล่นได้
+
+        renderFullness();
+        return true;
+      },
+
+
       // แสดงชื่อคลิปและขนาดจริงของโมเดล ใช้ตั้งค่า ④ และ ③
       modelInfo(obj, clips) {
         if (!DEBUG) return;
@@ -250,15 +287,20 @@
           `ขนาดโมเดลจริง (กว้าง×สูง×ลึก): ${w.toFixed(2)} × ${h.toFixed(2)} × ${d.toFixed(2)}\n` +
           `ถ้าอยากให้กว้างประมาณ 60% ของการ์ด ใช้ scale ≈ ${(0.6 / big).toFixed(3)}`;
       }
+
     };
 
     // คำเตือนเรื่อง HTTPS: เบราว์เซอร์ไม่ยอมเปิดกล้องบนเว็บที่ไม่ปลอดภัย
     if (!window.isSecureContext) hud.innerHTML = '⚠️ ต้องเปิดผ่าน <b>https://</b> (เช่น GitHub Pages) กล้องจึงจะทำงาน';
 
     const scene = $('a-scene'), target = $('#target');
-    scene.addEventListener('arReady', () => {hud.innerHTML = hud.dataset.scan;});
-    scene.addEventListener('arError', () => {hud.innerHTML = '⚠️ เปิดกล้องไม่ได้ · ตรวจว่าอนุญาตกล้องแล้ว และไม่มีแอปอื่นใช้กล้องอยู่';});
-    target.addEventListener('targetFound', () => {found = true; LAB.tapped(taps);});
+    scene.addEventListener('arReady', () => { hud.innerHTML = hud.dataset.scan; });
+    scene.addEventListener('arError', () => { hud.innerHTML = '⚠️ เปิดกล้องไม่ได้ · ตรวจว่าอนุญาตกล้องแล้ว และไม่มีแอปอื่นใช้กล้องอยู่'; });
+    target.addEventListener('targetFound', () => {
+      found = true;
+      feedButton.disabled = false;
+      LAB.tapped(taps);
+    });
     target.addEventListener('targetLost', () => {
       found = false; hud.innerHTML = hud.dataset.scan;
       document.querySelectorAll('audio').forEach(a => a.pause());

@@ -18,9 +18,11 @@
        3) ถ้าโมเดลไม่มีคลิปชื่อนั้น จะเด้งขยายแทน ผู้ใช้จึงยังเห็นว่าแตะแล้ว "มีอะไรเกิดขึ้น" */
     AFRAME.registerComponent('tap-action', {
       schema: {
-        clip: { default: '' },      // ชื่อคลิปที่จะเล่นเมื่อแตะ เช่น jump
-        sound: { default: '' },      // id ของ <audio> เช่น #meow
-        caption: { default: '' }       // คำบรรยายเสียง (ภาษาไทยได้ เพราะแสดงเป็น HTML)
+        clip: { default: '' },
+        clip1: { default: '' },
+        clip2: { default: '' },
+        sound: { default: '' },
+        caption: { default: '' }
       },
       init: function () {
         this.count = 0;
@@ -40,11 +42,16 @@
 
         // 1) แอนิเมชัน
         const mixer = model.getAttribute('animation-mixer');
-        if (d.clip && this.clips.includes(d.clip) && mixer) {
+
+        const selectedClip = this.count % 2 === 1
+          ? (d.clip1 || d.clip)
+          : (d.clip2 || d.clip);
+
+        if (selectedClip && this.clips.includes(selectedClip) && mixer) {
           const idle = this.idleClip || (this.idleClip = mixer.clip);
           // เริ่มคลิปใหม่จากเฟรมแรกทุกครั้ง (แตะซ้ำก็เล่นซ้ำได้)
           const mc = model.components['animation-mixer'];
-          const clip = mc.model.animations.find(a => a.name === d.clip);
+          const clip = mc.model.animations.find(a => a.name === selectedClip);
           mc.mixer.clipAction(clip, mc.model).reset();
           model.setAttribute('animation-mixer', { clip: d.clip, loop: 'once', clampWhenFinished: false, crossFadeDuration: 0.15 });
           model.addEventListener('animation-finished', () => {
@@ -52,7 +59,8 @@
           }, { once: true });
         } else {
           model.removeAttribute('animation__tap');
-          model.setAttribute('animation__tap', {
+          model.setAttribute('animation-mixer', {
+            clip: selectedClip,
             property: 'scale', dir: 'alternate', loop: 2, dur: 160,
             from: AFRAME.utils.coordinates.stringify(model.getAttribute('scale')), to: AFRAME.utils.coordinates.stringify(
               Object.fromEntries(Object.entries(model.getAttribute('scale')).map(([k, v]) => [k, v * 1.2])))
@@ -195,13 +203,13 @@
     <a-entity id="target" mindar-image-target="targetIndex: 0">
 
       <!-- ⑤ แก้ได้: สิ่งที่เกิดขึ้นเมื่อแตะ (clip = ชื่อคลิปแอนิเมชัน · sound = id เสียง · caption = คำบรรยาย) -->
-      <a-entity id="cat" tap-action="clip: jump; sound: #meow; caption: 🔊 เมี้ยว~ (แมวกระโดดหมุนตัวอย่างดีใจ)">
+      <a-entity id="cat" tap-action="clip1: spin; clip2: yawn; sound: #meow; caption: 🐱 เหมียว~">
 
         <!-- ③ แก้ได้: ตำแหน่ง/การหมุน/ขนาดของโมเดล
              การ์ดตั้งหรือเปิดบนจอ → rotation="0 0 0" · การ์ดวางราบบนโต๊ะ → rotation="90 0 0" (ให้โมเดลยืนขึ้นจากการ์ด)
              โมเดลใหญ่หรือเล็กเกิน → เปิดลิงก์ต่อท้าย ?debug ดูขนาดจริงและค่า scale ที่แนะนำ
              ④ แก้ได้: animation-mixer="clip: ชื่อคลิปที่เล่นวนตลอด" (ดูชื่อคลิปจาก ?debug) -->
-        <a-gltf-model class="clickable" src="#catModel" position="0 -0.3 0" rotation="0 0 0" scale="0.5 0.5 0.5"
+        <a-gltf-model class="clickable" src="#catModel" position="0 -0.3 0" rotation="0 180 0" scale="0.5 0.5 0.5"
           animation-mixer="clip: idle; loop: repeat"></a-gltf-model>
 
         <!-- พื้นที่แตะที่ใหญ่กว่าตัวแมว (มองไม่เห็น) ช่วยให้แตะโดนง่ายบนจอเล็ก · ปรับขนาดตามโมเดลของตัวเอง -->

@@ -174,14 +174,14 @@
 
   <!-- ① แก้ได้: imageTargetSrc = ไฟล์ .mind ของการ์ดเป้าหมาย (สร้างจาก MindAR Compiler ดู README)
        filterMinCF / filterBeta ลดอาการโมเดลสั่น · ลองเพิ่ม/ลดแล้วจดผลในใบงานตอนที่ 3 -->
-  <a-scene mindar-image="imageTargetSrc: assets/cat-card.mind; filterMinCF: 0.0001; filterBeta: 0.001"
+  <a-scene mindar-image="imageTargetSrc: assets/blackcat-card.mind; filterMinCF: 0.0001; filterBeta: 0.001"
     color-space="sRGB" renderer="colorManagement: true, physicallyCorrectLights" vr-mode-ui="enabled: false"
     device-orientation-permission-ui="enabled: false">
 
     <!-- ② แก้ได้: ไฟล์โมเดลและเสียง อยู่ในโฟลเดอร์ assets (ชื่อไฟล์ต้องตรงทุกตัวอักษร) -->
     <a-assets>
-      <a-asset-item id="catModel" src="assets/cat.glb"></a-asset-item>
-      <audio id="meow" src="assets/meow.mp3" preload="auto"></audio>
+      <a-asset-item id="catModel" src="assets/blackcat.glb"></a-asset-item>
+      <audio id="meow" src="assets/meoww.mp3" preload="auto"></audio>
     </a-assets>
 
     <!-- กล้อง + ตัวตรวจการแตะ: แตะได้เฉพาะวัตถุที่มี class="clickable" (ไม่ต้องแก้) -->

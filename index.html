@@ -221,7 +221,7 @@
   <div class="bar">
     <button id="btnSound" class="on">🔊 เสียง: เปิด</button>
     <button id="btnCC" class="on">💬 คำบรรยาย: เปิด</button>
-    <button id="btnFeed" type="button" >ให้อาหาร</button>
+    <button id="btnFeed" type="button" disabled>ให้อาหาร</button>
     <output id="fullnessStatus" aria-live="polite">ความอิ่ม 50 / 100</output>
   </div>
 
@@ -250,7 +250,7 @@
       }
 
       // TODO 1: เพิ่มความอิ่ม 20 โดยให้ผลลัพธ์ไม่เกิน 100
-
+      fullness = Math.min(100, fullness + 20);
       renderFullness('แมวได้อาหารแล้ว');
     });
 
@@ -268,9 +268,12 @@
         // TODO 2: ถ้าความอิ่มต่ำกว่า 10 ให้เรียก
         // renderFullness('แมวหิว ให้อาหารก่อนนะ')
         // แล้ว return false
-
+        if (fullness < 10) {
+          renderFullness('แมวหิว ให้อาหารก่อนนะ');
+          return false;
+        }
         // TODO 3: ลด fullness ลง 10 เมื่อเล่นได้
-
+        fullness -= 10;
         renderFullness();
         return true;
       },
